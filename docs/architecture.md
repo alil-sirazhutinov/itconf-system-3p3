@@ -6,6 +6,11 @@
 
 ## 2. C4 Context
 
+![Схема контекста в PNG](c4-context.png)
+
+<details>
+<summary>Исходный код Mermaid</summary>
+
 ```mermaid
 flowchart LR
   S(["Спикер"]) -->|Подаёт доклад| C["IT-конференция<br/>Учёт заявок"]
@@ -13,9 +18,14 @@ flowchart LR
   C -.->|Имитация отправки| E["Почтовый сервис<br/>Внешняя система"]
 ```
 
-[Схема контекста в PNG](c4-context.png)
+</details>
 
 ## 3. C4 Container
+
+![Схема контейнеров в PNG](c4-container.png)
+
+<details>
+<summary>Исходный код Mermaid</summary>
 
 ```mermaid
 flowchart TB
@@ -38,9 +48,14 @@ flowchart TB
   N -.->|Запись в лог| E["Имитация почты"]
 ```
 
-[Схема контейнеров в PNG](c4-container.png)
+</details>
 
 ## 4. C4 Component
+
+![Компоненты в PNG](c4-component.png)
+
+<details>
+<summary>Исходный код Mermaid</summary>
 
 ```mermaid
 flowchart TB
@@ -57,9 +72,14 @@ flowchart TB
   C -->|POST /notify| N["notify-service"]
 ```
 
-[Компоненты в PNG](c4-component.png)
+</details>
 
 ## 5. Путь запроса
+
+![Последовательность в PNG](request-flow.png)
+
+<details>
+<summary>Исходный код Mermaid</summary>
 
 ```mermaid
 sequenceDiagram
@@ -91,7 +111,7 @@ sequenceDiagram
     end
 ```
 
-[Последовательность в PNG](request-flow.png)
+</details>
 
 При тайм-ауте проверки спикера запрос заканчивается кодом 503 до записи. Если отказала почта, запись уже есть в базе. Сервис возвращает 201 и оставляет предупреждение. Автоматической повторной доставки нет.
 
