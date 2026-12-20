@@ -1,14 +1,20 @@
 # IT-конференция
 
-Организаторы принимают доклады от спикеров и составляют программу по секциям. У заявки есть автор, тема, длительность и признак одобрения.
+Сиражутинов Алил Джамалутдинович, группа 3П3.24
 
-Сиражутинов Алил Джамалутдинович, группа 3П3.24. Введение в DevSecOps.
+Введение в DevSecOps
 
-[![CI](https://github.com/alil-sirazhutinov/itconf-system-3p3/actions/workflows/ci.yml/badge.svg)](https://github.com/alil-sirazhutinov/itconf-system-3p3/actions/workflows/ci.yml)
+Спикер подаёт доклад, организатор меняет секцию, время выступления и статус заявки.
+
+- speakers-service хранит имена и телефоны спикеров
+- talks-service проверяет автора и сохраняет доклады
+- notify-service пишет уведомления в лог и хранит последние 100 сообщений в памяти
+
+Вход через nginx на http://localhost:8080. Данные хранятся в PostgreSQL 16, список докладов кэшируется в Redis 7 на 30 секунд.
 
 ## Запуск
 
-Нужны Docker с Compose, Bash, curl и jq. Java 21 и Maven устанавливаются внутри сборочного образа.
+Нужны Docker Compose, Bash, curl с поддержкой --json, openssl и jq
 
 ```bash
 git clone https://github.com/alil-sirazhutinov/itconf-system-3p3.git
@@ -19,27 +25,18 @@ docker compose ps
 ./scripts/check.sh
 ```
 
-Скрипт один раз создаёт .env с правами 600 и случайным паролем. Если .env уже есть, он останется без изменений. Можно скопировать .env.example вручную, заполнить DB_PASSWORD и выполнить chmod 600 .env. Для существующего тома нужен пароль, с которым база создана.
+Скрипт init-env.sh создаёт .env со случайным паролем и правами 600. Если файл уже есть, скрипт его не меняет. Сохрани этот пароль для повторного подключения к базе.
 
-Для запуска готовых образов вместо шага сборки выполните:
+Для запуска из Docker Hub вместо локальной сборки
 
 ```bash
 docker compose pull
 docker compose up -d --no-build --wait
 ```
 
-| Сервис | Назначение |
-|---|---|
-| gateway | nginx, единственный вход на 127.0.0.1:8080 |
-| speakers-service | CRUD спикеров, таблица speakers |
-| talks-service | CRUD докладов, проверка автора, общий кэш и вызов notify |
-| notify-service | Журнал последних 100 сообщений в памяти и вывод в лог |
-| db | PostgreSQL 16, данные сохраняются в томе db_data |
-| redis | Redis 7, список докладов на 30 секунд |
-
 ## Проверка
 
-Пример работает и на заполненной базе. Номер спикера берётся из ответа сервера. Для примеров нужен curl с поддержкой --json.
+Номер спикера берём из ответа на первый запрос
 
 ```bash
 api=http://localhost:8080/api
@@ -53,11 +50,15 @@ for i in 1 2; do curl -sD - -o /dev/null "$api/talks" | grep -i x-cache; done
 ./scripts/smoke.sh
 ```
 
-Сначала список читается из PostgreSQL (MISS), затем из Redis (HIT). Сквозной тест сам создаёт и удаляет свои записи. В журнале останутся сообщения. Для обоих ресурсов работают GET и POST коллекции, GET, PUT и DELETE по /api/speakers/{id} или /api/talks/{id}. PUT заменяет запись целиком. Журнал доступен через GET /api/notifications.
+Первое чтение списка после изменения даёт MISS, второе — HIT. Скрипт smoke.sh сам создаёт и удаляет свои тестовые записи.
 
-Неизвестный спикер при создании доклада даёт 400. Удаление автора с докладом возвращает 409. Если speakers не отвечает, доклад не принимается (503). Сбой notify после записи оставляет предупреждение в логах talks. Вызов POST /notify доступен только внутри сети.
+- GET и POST для /api/speakers и /api/talks
+- GET, PUT и DELETE для отдельной записи по id
+- GET /api/notifications для просмотра уведомлений
 
-## Балансировка и сохранность
+Если спикера нет, запрос вернёт 400. Если справочник недоступен, вернётся 503. Удалить автора с докладом нельзя (409).
+
+## Две копии сервиса и перезапуск
 
 ```bash
 docker compose up -d --wait --scale talks=2
@@ -73,14 +74,14 @@ curl -fsS localhost:8080/api/talks | jq
 
 ## Документация и образы
 
-- [Схемы C4 и путь запроса](docs/architecture.md), [PNG](docs/), [проверки безопасности](docs/security.md), [конфликт Git](git-conflict.md).
-- Docker Hub для amd64 и arm64 — [itconf-speakers:1.0](https://hub.docker.com/r/alil1/itconf-speakers/tags), [itconf-talks:1.0](https://hub.docker.com/r/alil1/itconf-talks/tags), [itconf-notify:1.0](https://hub.docker.com/r/alil1/itconf-notify/tags).
+- [Схемы C4 и путь запроса](docs/architecture.md), [PNG](docs/), [проверки безопасности](docs/security.md), [конфликт Git](git-conflict.md)
+- Docker Hub для amd64 и arm64 — [itconf-speakers:1.0](https://hub.docker.com/r/alil1/itconf-speakers/tags), [itconf-talks:1.0](https://hub.docker.com/r/alil1/itconf-talks/tags), [itconf-notify:1.0](https://hub.docker.com/r/alil1/itconf-notify/tags)
 - [GitHub Actions](https://github.com/alil-sirazhutinov/itconf-system-3p3/actions) проверяет Compose и Bash, собирает все три образа, запускает стенд и тесты. Публикация образов выполняется отдельно.
 
-Стенд предназначен для локальной демонстрации. Используйте вымышленные контакты. Проверки прав на одобрение докладов пока нет.
+Для проверки используй вымышленные контакты. В проекте пока нет авторизации.
 
 ## Портфолио
 
-- Паспорт проекта — [PDF](portfolio/Pasport_proekta_Sirazhutinov.pdf) и [DOCX](portfolio/Pasport_proekta_Sirazhutinov.docx).
-- Презентация — [PDF](portfolio/Prezentatsiya_Sirazhutinov.pdf) и [PPTX](portfolio/Prezentatsiya_Sirazhutinov.pptx).
-- [Отчёт со скриншотами этапов 0–15](portfolio/Otchet_Sirazhutinov.pdf).
+- Паспорт проекта — [PDF](portfolio/Pasport_proekta_Sirazhutinov.pdf) и [DOCX](portfolio/Pasport_proekta_Sirazhutinov.docx)
+- Презентация — [PDF](portfolio/Prezentatsiya_Sirazhutinov.pdf) и [PPTX](portfolio/Prezentatsiya_Sirazhutinov.pptx)
+- [Отчёт со скриншотами этапов 0–15](portfolio/Otchet_Sirazhutinov.pdf)
