@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      DOCKERHUB_USER: ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Создать временный пароль
+        run: echo "DB_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+      - name: Проверить Compose и Bash
+        run: |
+          docker compose config --quiet
+          bash -n scripts/check.sh
+          bash -n scripts/smoke.sh
+      - name: Собрать три приложения
+        run: docker compose build
+      - name: Запустить сервисы и проверить сценарий
+        run: |
+          docker compose up -d --wait --wait-timeout 180 --no-build
+          ./scripts/check.sh
+          ./scripts/smoke.sh
+      - name: Показать состояние при ошибке
+        if: failure()
+        run: docker compose ps -a
+      - name: Остановить тестовый стенд
+        if: always()
+        run: docker compose down -v
