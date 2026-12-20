@@ -78,3 +78,9 @@ curl -fsS localhost:8080/api/talks | jq
 - [GitHub Actions](https://github.com/alil-sirazhutinov/itconf-system-3p3/actions) проверяет Compose и Bash, собирает все три образа, запускает стенд и тесты. Публикация образов выполняется отдельно.
 
 Стенд предназначен для локальной демонстрации. Используйте вымышленные контакты. Проверки прав на одобрение докладов пока нет.
+
+## Портфолио
+
+- Паспорт проекта — [PDF](portfolio/Pasport_proekta_Sirazhutinov.pdf) и [DOCX](portfolio/Pasport_proekta_Sirazhutinov.docx).
+- Презентация — [PDF](portfolio/Prezentatsiya_Sirazhutinov.pdf) и [PPTX](portfolio/Prezentatsiya_Sirazhutinov.pptx).
+- [Отчёт со скриншотами этапов 0–15](portfolio/Otchet_Sirazhutinov.pdf).
