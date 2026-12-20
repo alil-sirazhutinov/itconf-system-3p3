@@ -24,7 +24,14 @@ jobs:
           bash -n scripts/check.sh
           bash -n scripts/smoke.sh
       - name: Собрать три приложения
-        run: docker compose build
+        # После первой сборки Maven повторно использует локальный кэш BuildKit.
+        run: |
+          for service in notify speakers talks; do
+            docker compose build "$service" || {
+              sleep 20
+              docker compose build "$service"
+            }
+          done
       - name: Запустить сервисы и проверить сценарий
         run: |
           docker compose up -d --wait --wait-timeout 180 --no-build
