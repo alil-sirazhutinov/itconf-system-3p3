@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS speakers (
+    id BIGSERIAL PRIMARY KEY,
+    full_name TEXT NOT NULL,
+    phone TEXT NOT NULL
+);
